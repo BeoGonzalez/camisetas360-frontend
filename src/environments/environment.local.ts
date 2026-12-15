@@ -1,4 +1,4 @@
-import { ORIGIN, azure, endpoints, ordersPolling, pagos, ws } from './shared';
+import { ENV, ORIGIN, azure, endpoints, ordersPolling, pagos, ws } from './shared';
 
 /**
  * Entorno local contra `docker compose up` del backend (pnpm start:local).
@@ -22,6 +22,9 @@ export const environment = {
   ordersPolling,
   pagos,
   azure,
+
+  /** Kafka UI de docker compose (--profile tools), sin login. */
+  kafkaUiUrl: ENV.kafkaUiUrl || 'http://localhost:8088',
 
   cognito: {
     region: 'us-east-1',

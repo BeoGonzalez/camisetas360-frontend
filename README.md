@@ -52,6 +52,7 @@ cp .env.example .env   # y completa los valores
 | `NG_APP_API_SCOPE_BASE` | Application ID URI de la API (`api://<id>`); los scopes se piden como `<base>/Catalog.Read`, etc. |
 | `NG_APP_API_BASE_URL` | API Gateway HTTP. Vacío = mismo origen (local con proxy) |
 | `NG_APP_TELEMETRIA_WS_URL` | API Gateway WebSocket de telemetría (`wss://…/<stage>`). Vacío = polling de métricas cada 5 s |
+| `NG_APP_KAFKA_UI_URL` | Opcional. Kafka UI (enlace del navbar para ADMIN; `https://…` o `http://localhost…`). Vacío = `<origen>/kafka-ui/` en producción, sin botón en `pnpm start`, `http://localhost:8088` en local |
 
 La redirect URI de MSAL es `<origen>/auth/microsoft/callback` y debe estar registrada en Entra
 como *Aplicación de página única* para cada origen desde el que se sirve el SPA.

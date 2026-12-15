@@ -22,6 +22,9 @@ export const environment = {
   pagos,
   azure,
 
+  /** Kafka UI solo si se configura (ORIGIN aquí es el dev server); vacío = sin botón. */
+  kafkaUiUrl: ENV.kafkaUiUrl,
+
   cognito: {
     region: 'us-east-1',
     userPoolId: 'us-east-1_SmfKHFzMK',

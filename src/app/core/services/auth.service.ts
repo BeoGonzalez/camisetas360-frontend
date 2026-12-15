@@ -71,11 +71,14 @@ export class AuthService {
   readonly isCustomer = computed<boolean>(() => this.userRoles().includes('CUSTOMER'));
 
   /**
-   * Recomendaciones personalizadas: el microservicio recommendation identifica al usuario por su
-   * identidad de Entra (tid:oid) y no acepta tokens de Cognito; con sesión Cognito no se muestran.
+   * Recomendaciones personalizadas (GET /recomendaciones).
+   * - Entra: exige el rol CUSTOMER (el backend pide ROLE_CUSTOMER + SCOPE_Catalog.Read).
+   * - Cognito: siempre con sesión activa; recommendation acepta el access token y, si el usuario
+   *   no está en el grupo CUSTOMER, le asigna ese rol por defecto.
+   * - Sin sesión: no se muestran.
    */
   readonly canSeeRecommendations = computed<boolean>(
-    () => this.isCustomer() && this.authProvider() !== 'cognito',
+    () => this.authProvider() === 'cognito' || this.isCustomer(),
   );
 
   /** ADMIN o CATALOG_MANAGER: dashboard de métricas. */
