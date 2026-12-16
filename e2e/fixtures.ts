@@ -8,7 +8,7 @@ import { test as base, expect, Page, Route } from '@playwright/test';
  *    porque la pantalla muestra un error genérico que nadie verifica);
  *  - hay errores en consola o excepciones no capturadas (salud del runtime de Angular).
  *
- * Las simulaciones se registran con `api.json(...)`/`api.status(...)`: Playwright evalúa las
+ * Las simulaciones se registran con `api.json(...)`/`api.handle(...)`: Playwright evalúa las
  * rutas en orden inverso de registro, así que el catch-all registrado primero solo atiende lo
  * que ningún mock cubrió.
  */
@@ -80,8 +80,10 @@ export const test = base.extend<{ api: ApiMock; salud: void }>({
     });
     const api: ApiMock = {
       noSimuladas,
-      json: (pattern, body, status = 200) =>
-        page.route(pattern, (route) =>
+      // async + await: en versiones recientes de Playwright page.route devuelve
+      // Promise<Disposable>; así la función devuelve Promise<void> como declara ApiMock.
+      json: async (pattern, body, status = 200) => {
+        await page.route(pattern, (route) =>
           route.request().method() === 'OPTIONS'
             ? route.fallback()
             : route.fulfill({
@@ -90,12 +92,21 @@ export const test = base.extend<{ api: ApiMock; salud: void }>({
                 contentType: 'application/json',
                 body: JSON.stringify(body),
               }),
-        ),
-      handle: (pattern, handler) =>
-        page.route(pattern, (route) =>
+        );
+      },
+      handle: async (pattern, handler) => {
+        await page.route(pattern, (route) =>
           route.request().method() === 'OPTIONS' ? route.fallback() : handler(route),
-        ),
+        );
+      },
     };
+
+    // Recomendaciones: varias pantallas las piden al cargar y no son el foco de la mayoría
+    // de los tests. Por defecto vacías; un test puede sobrescribirlas con api.json(...)
+    // (se evalúan en orden inverso, así que lo registrado después gana).
+    await api.json('**/api/v1/recomendaciones**', []);
+    await api.json('**/api/v1/analytics/recomendaciones**', []);
+
     await use(api);
     expect(noSimuladas, 'la app llamó endpoints que el test no simuló').toEqual([]);
   },
