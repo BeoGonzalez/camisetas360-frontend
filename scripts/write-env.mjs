@@ -47,6 +47,7 @@ const env = {
   apiScopeBase: noTrailingSlash(get('NG_APP_API_SCOPE_BASE')),
   apiBaseUrl: noTrailingSlash(get('NG_APP_API_BASE_URL')),
   telemetriaWsUrl: noTrailingSlash(get('NG_APP_TELEMETRIA_WS_URL')),
+  kafkaUiUrl: noTrailingSlash(get('NG_APP_KAFKA_UI_URL')),
 };
 
 const required = {

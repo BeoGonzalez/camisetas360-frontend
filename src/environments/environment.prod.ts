@@ -20,6 +20,9 @@ export const environment = {
   pagos,
   azure,
 
+  /** Kafka UI se publica en el mismo API Gateway del frontend (/kafka-ui/); la URL explícita manda. */
+  kafkaUiUrl: ENV.kafkaUiUrl || `${ORIGIN}/kafka-ui/`,
+
   cognito: {
     region: 'us-east-1',
     userPoolId: 'us-east-1_SmfKHFzMK',

@@ -111,16 +111,22 @@ describe('AuthService', () => {
       expect(auth.isAdmin()).toBe(false);
     });
 
-    it('recomendaciones solo para clientes con sesión Entra (recommendation no acepta Cognito)', () => {
+    it('recomendaciones: Entra exige CUSTOMER; cualquier sesión Cognito las ve; sin sesión no', () => {
       cuentaEntra = entra(['CUSTOMER']);
       expect(crear().canSeeRecommendations()).toBe(true);
       TestBed.resetTestingModule();
-      cuentaEntra = null;
-      cognito = { logged: true, roles: ['CUSTOMER'] };
+      cuentaEntra = entra(['ADMIN']);
       expect(crear().canSeeRecommendations()).toBe(false);
       TestBed.resetTestingModule();
+      cuentaEntra = null;
+      cognito = { logged: true, roles: ['CUSTOMER'] };
+      expect(crear().canSeeRecommendations()).toBe(true);
+      TestBed.resetTestingModule();
+      // el backend asigna CUSTOMER por defecto a cualquier usuario Cognito válido
+      cognito = { logged: true, roles: ['ADMIN'] };
+      expect(crear().canSeeRecommendations()).toBe(true);
+      TestBed.resetTestingModule();
       cognito = { logged: false, roles: [] };
-      cuentaEntra = entra(['ADMIN']);
       expect(crear().canSeeRecommendations()).toBe(false);
     });
   });

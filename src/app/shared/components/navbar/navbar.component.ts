@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
 import { NotificationCenterComponent } from '../../../features/notifications/notification-center.component';
+import { environment } from '../../../../environments/environment';
 
 const LINK =
   'album-caps text-[11px] text-slate-700 underline-offset-[7px] decoration-1 transition-colors hover:text-ink hover:underline';
@@ -56,6 +57,18 @@ const LINK_ACTIVO = '!text-ink underline';
             @if (authService.isAdmin()) {
               <a routerLink="/pago/alertas" [routerLinkActive]="activo" [class]="link"
                 >Alertas Antifraude</a
+              >
+            }
+            @if (mostrarKafkaUi()) {
+              <!-- Otra aplicación (con su propio login): navegación completa, sin routerLink. -->
+              <a
+                [href]="kafkaUiUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Abrir Kafka UI en una pestaña nueva"
+                [class]="link"
+                data-testid="kafka-ui"
+                >Kafka UI</a
               >
             }
             <a routerLink="/perfil" [routerLinkActive]="activo" [class]="link">Mi Perfil</a>
@@ -248,6 +261,18 @@ const LINK_ACTIVO = '!text-ink underline';
                   >Alertas Antifraude</a
                 >
               }
+              @if (mostrarKafkaUi()) {
+                <a
+                  [href]="kafkaUiUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Abrir Kafka UI en una pestaña nueva"
+                  (click)="closeMobileMenu()"
+                  [class]="mobileLink"
+                  data-testid="kafka-ui-movil"
+                  >Kafka UI</a
+                >
+              }
               <a routerLink="/perfil" (click)="closeMobileMenu()" [class]="mobileLink">Mi Perfil</a>
               <p class="flex items-center justify-between py-4 text-sm text-slate-600">
                 <span>{{ authService.activeUser() }}</span>
@@ -284,6 +309,10 @@ export class NavbarComponent {
 
   readonly theme = inject(ThemeService);
   readonly oscuro = computed(() => this.theme.tema() === 'oscuro');
+
+  /** Kafka UI (otra aplicación, solo ADMIN; la seguridad la aplica Kafka UI). Vacía = sin botón. */
+  readonly kafkaUiUrl = environment.kafkaUiUrl;
+  readonly mostrarKafkaUi = computed(() => !!this.kafkaUiUrl && this.authService.isAdmin());
 
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly showNotificationCenter = signal<boolean>(false);
