@@ -166,7 +166,7 @@ incluido en el runtime de Node.js de Lambda).
 
 | Recurso | Descripción |
 |---|---|
-| API WebSocket | Nombre `mensajero-api`, protocolo `WEBSOCKET`, stage `prod` |
+| API WebSocket | Nombre `mensajero-api`, protocolo `WEBSOCKET`, stage `production` |
 | Rutas | `$connect`, `$disconnect`, `publicar` |
 | Función Lambda | `mensajero-telemetria` (handler `index.handler`, Node 22) |
 | Tabla DynamoDB | Registro de conexiones activas (TTL 24 h; `MensajeroConexiones`) |
@@ -178,11 +178,13 @@ Requiere AWS CLI con credenciales vigentes (`aws sts get-caller-identity`). Regi
 
 ```bash
 # 1. Empaqueta la Lambda, sube el zip a S3 y despliega el stack CloudFormation.
+#    Stage por defecto: production. Solo ejecuta esto si NO existe ya una API
+    # WebSocket de telemetría en tu cuenta.
 pnpm infra:deploy
 
-# 2. Copiar la URL WebSocket impresa (wss://.../<stage>) y configurarla:
+# 2. Copiar la URL WebSocket impresa (wss://.../production) y configurarla:
 cp .env.example .env
-# NG_APP_TELEMETRIA_WS_URL=wss://<id>.execute-api.us-east-1.amazonaws.com/prod
+# NG_APP_TELEMETRIA_WS_URL=wss://<id>.execute-api.us-east-1.amazonaws.com/production
 
 # 3. Regenerar entornos y verificar en local.
 pnpm env:write

@@ -17,7 +17,7 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
-let stage = 'prod';
+let stage = 'production';
 let region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
 let stackName = 'mensajero-telemetria';
 
