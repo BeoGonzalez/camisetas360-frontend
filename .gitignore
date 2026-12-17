@@ -48,6 +48,9 @@ pnpm-debug.log*
 
 # Archivos de entorno locales (Por seguridad, si decides usar .env localmente)
 .env
+
+# Artefactos generados por scripts/infra (no commitear)
+.aws/
 .env.*
 # Configuración generada desde .env (scripts/write-env.mjs)
 !.env.example

@@ -9,6 +9,7 @@ import {
   MensajeTelemetria,
   MetricasSnapshot,
   ProductoTelemetria,
+  TopicoTelemetria,
 } from '../models/metricas.model';
 import { ApiError, toApiError } from '../http/api-error';
 import { CognitoAuthService } from './cognito-auth.service';
@@ -44,6 +45,8 @@ export class MetricasService {
   readonly error = signal<ApiError | null>(null);
   /** Productos de la telemetría (estado acumulado, ordenado por vistas). */
   readonly productosEnVivo = signal<ProductoTelemetria[]>([]);
+  /** Topics de Kafka vistos en tiempo real (estado acumulado, ordenado por tráfico). */
+  readonly topicosEnVivo = signal<TopicoTelemetria[]>([]);
 
   private active = false;
   private client: Client | null = null;
@@ -156,6 +159,18 @@ export class MetricasService {
     } catch {
       return;
     }
+    // Topics de Kafka: estado acumulado, reemplaza por nombre (no es un delta).
+    if (msg?.tipo === 'topicos.actualizados' && Array.isArray(msg.topicos)) {
+      const porNombre = new Map(this.topicosEnVivo().map((t) => [t.nombre, t]));
+      for (const t of msg.topicos) {
+        if (t && typeof t.nombre === 'string') porNombre.set(t.nombre, t);
+      }
+      this.topicosEnVivo.set(
+        [...porNombre.values()].sort((a, b) => b.mensajesUltimoMinuto - a.mensajesUltimoMinuto),
+      );
+      return;
+    }
+    // Productos del catálogo: estado acumulado, reemplaza por sku (no es un delta).
     if (msg?.tipo !== 'productos.actualizados' || !Array.isArray(msg.productos)) return;
     const porSku = new Map(this.productosEnVivo().map((p) => [p.sku, p]));
     for (const p of msg.productos) {

@@ -12,6 +12,9 @@
     "format:check": "prettier --check \"src/**/*.ts\"",
     "e2e": "playwright test --project=e2e",
     "env:write": "node scripts/write-env.mjs",
+    "infra:package": "node scripts/package-lambda.mjs",
+    "infra:deploy": "node scripts/deploy-mensajero.mjs",
+    "telemetria:publicar": "node scripts/publicar-telemetria.mjs",
     "test:coverage": "node scripts/write-env.mjs && ng test --watch=false --coverage",
     "e2e:rendimiento": "playwright test --project=rendimiento",
     "e2e:backend": "playwright test --project=e2e --grep @backend"

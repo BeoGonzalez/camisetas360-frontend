@@ -158,6 +158,47 @@ describe('MetricasService', () => {
       ]);
     });
 
+    it('procesa topicos.actualizados y ordena por mensajes por minuto', async () => {
+      service.start();
+      http.expectOne(url).flush(snap(1));
+      await flushPromises();
+      const send = (m: unknown) => last().onmessage!({ data: JSON.stringify(m) });
+      const estado = () => service.topicosEnVivo().map((t) => [t.nombre, t.mensajesUltimoMinuto]);
+      const topic = (nombre: string, mpm: number) => ({
+        nombre,
+        particiones: 3,
+        replicas: 2,
+        mensajesUltimoMinuto: mpm,
+        tamañoBytes: 1000,
+        actualizadoEn: '2026-11-13T10:00:00Z',
+      });
+      send({
+        tipo: 'topicos.actualizados',
+        topicos: [topic('pagos', 100), topic('pedidos', 500)],
+      });
+      expect(estado()).toEqual([
+        ['pedidos', 500],
+        ['pagos', 100],
+      ]);
+
+      // Otro tipo de mensaje se ignora sin tocar el estado de topics.
+      send({ tipo: 'productos.actualizados', productos: [] });
+      expect(estado()).toEqual([
+        ['pedidos', 500],
+        ['pagos', 100],
+      ]);
+
+      // Estado acumulado: reemplaza por nombre (no suma) y conserva el resto.
+      send({
+        tipo: 'topicos.actualizados',
+        topicos: [topic('pedidos', 7)],
+      });
+      expect(estado()).toEqual([
+        ['pagos', 100],
+        ['pedidos', 7],
+      ]);
+    });
+
     it('si se corta: polling y reconexión con token nuevo', async () => {
       service.start();
       http.expectOne(url).flush(snap(1));

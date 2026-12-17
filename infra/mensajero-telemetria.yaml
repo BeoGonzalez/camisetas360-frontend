@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  API WebSocket "mensajero api" para telemetría en tiempo real (UI for Apache Kafka).
+  Crea la API, las rutas $connect/$disconnect/publicar, la función Lambda,
+  la tabla de conexiones DynamoDB y el stage prod.
+
+Parameters:
+  S3Bucket:
+    Type: String
+    Description: Bucket S3 que contiene el zip de la función Lambda.
+  S3Key:
+    Type: String
+    Description: Clave del zip de la función Lambda en S3.
+  StageName:
+    Type: String
+    Default: prod
+    AllowedValues: [prod, dev, local]
+    Description: Nombre del stage de API Gateway WebSocket.
+  TableName:
+    Type: String
+    Default: MensajeroConexiones
+    Description: Tabla DynamoDB que registro las conexiones activas.
+
+Resources:
+  MensajeroTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TableName
+      AttributeDefinitions:
+        - AttributeName: connectionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: connectionId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  MensajeroLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mensajero-telemetria-lambda-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: MensajeroDynamoDBYConexiones
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:GetItem
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt MensajeroTable.Arn
+                  - !Sub '${MensajeroTable.Arn}/index/*'
+              - Effect: Allow
+                Action: execute-api:ManageConnections
+                Resource: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MensajeroApi}/*'
+
+  MensajeroLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: mensajero-telemetria
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt MensajeroLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref S3Bucket
+        S3Key: !Ref S3Key
+      Timeout: 30
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref TableName
+          WS_STAGE: !Ref StageName
+          AWS_REGION: !Ref AWS::Region
+
+  MensajeroApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: mensajero-api
+      Description: >
+        WebSocket de telemetría en tiempo real para UI for Apache Kafka.
+        Rutas: $connect, $disconnect, publicar.
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: $request.body.action
+
+  MensajeroIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MensajeroApi
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      IntegrationUri: !GetAtt MensajeroLambda.Arn
+      PayloadFormatVersion: '2.0'
+
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MensajeroApi
+      RouteKey: $connect
+      AuthorizationType: NONE
+      Target: !GetAtt MensajeroIntegration
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MensajeroApi
+      RouteKey: $disconnect
+      AuthorizationType: NONE
+      Target: !GetAtt MensajeroIntegration
+
+  PublicarRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MensajeroApi
+      RouteKey: publicar
+      AuthorizationType: NONE
+      Target: !GetAtt MensajeroIntegration
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MensajeroApi
+      RouteKey: $default
+      AuthorizationType: NONE
+      Target: !GetAtt MensajeroIntegration
+
+  MensajeroLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt MensajeroLambda.Arn
+      Principal: apigateway.amazonaws.com
+      Action: lambda:InvokeFunction
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MensajeroApi}/*'
+
+  MensajeroDeployment:
+    Type: AWS::ApiGatewayV2::Deployment
+    DependsOn:
+      - ConnectRoute
+      - DisconnectRoute
+      - PublicarRoute
+      - DefaultRoute
+    Properties:
+      ApiId: !Ref MensajeroApi
+      Description: Despliegue inicial de la API WebSocket mensajero api.
+
+  MensajeroStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref MensajeroApi
+      StageName: !Ref StageName
+      DeploymentId: !Ref MensajeroDeployment
+      AutoDeploy: true
+
+Outputs:
+  ApiId:
+    Description: ID de la API WebSocket.
+    Value: !Ref MensajeroApi
+  StageName:
+    Description: Nombre del stage.
+    Value: !Ref MensajeroStage
+  WebSocketUrl:
+    Description: URL de conexión WebSocket (wss://...).
+    Value: !Sub 'wss://${MensajeroApi}.execute-api.${AWS::Region}.amazonaws.com/${MensajeroStage}'
+  TableName:
+    Description: Tabla DynamoDB de conexiones activas.
+    Value: !Ref MensajeroTable
+  LambdaArn:
+    Description: ARN de la función Lambda del mensajero.
+    Value: !GetAtt MensajeroLambda.Arn
