@@ -27,9 +27,9 @@ export const environment = {
 
   cognito: {
     region: 'us-east-1',
-    userPoolId: 'us-east-1_SmfKHFzMK',
-    clientId: '12dth99ppcslnukovavrpvg6pb',
-    domain: 'https://camisetas360-471112640065.auth.us-east-1.amazoncognito.com',
+    userPoolId: 'us-east-1_0HA3YBVLC',
+    clientId: '1ekcvhhceudfrau509k55e9ogf',
+    domain: 'https://camisetas360-792822476248.auth.us-east-1.amazoncognito.com',
     redirectUri: `${ORIGIN}/auth/cognito/callback`,
     logoutUri: `${ORIGIN}/`,
     // aws.cognito.signin.user.admin: carrito lee el email con GetUser usando este access token
