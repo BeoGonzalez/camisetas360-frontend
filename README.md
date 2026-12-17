@@ -154,3 +154,65 @@ Nunca se muestra el detalle crudo del backend.
 
 Consulta [el procedimiento de TLS, CORS y validación](docs/aws-publication.md).
 La imagen requiere certificados públicos montados desde el host antes de arrancar.
+
+## API WebSocket de telemetría — "mensajero-api" (AWS)
+
+API Gateway WebSocket que permite a los administradores ver en tiempo real cómo llegan los
+topics de Kafka y las métricas del catálogo al dashboard. Se despliega con CloudFormation
+y la función Lambda va empaquetada en un zip (sin dependencias de npm; usa el AWS SDK v2
+incluido en el runtime de Node.js de Lambda).
+
+### Recursos creados
+
+| Recurso | Descripción |
+|---|---|
+| API WebSocket | Nombre `mensajero-api`, protocolo `WEBSOCKET`, stage `prod` |
+| Rutas | `$connect`, `$disconnect`, `publicar` |
+| Función Lambda | `mensajero-telemetria` (handler `index.handler`, Node 22) |
+| Tabla DynamoDB | Registro de conexiones activas (TTL 24 h; `MensajeroConexiones`) |
+
+### Despliegue
+
+Requiere AWS CLI con credenciales vigentes (`aws sts get-caller-identity`). Región por defecto
+`us-east-1` (sobrescribible con `--region` o `AWS_REGION`).
+
+```bash
+# 1. Empaqueta la Lambda, sube el zip a S3 y despliega el stack CloudFormation.
+pnpm infra:deploy
+
+# 2. Copiar la URL WebSocket impresa (wss://.../<stage>) y configurarla:
+cp .env.example .env
+# NG_APP_TELEMETRIA_WS_URL=wss://<id>.execute-api.us-east-1.amazonaws.com/prod
+
+# 3. Regenerar entornos y verificar en local.
+pnpm env:write
+```
+
+En GitHub Actions, `NG_APP_TELEMETRIA_WS_URL` se inyecta como variable de
+**Settings → Secrets and variables → Actions → Variables** y llega al bundle vía
+`scripts/write-env.mjs`.
+
+### Probar la publicación de un topic de Kafka
+
+```bash
+# Simula que un topic de Kafka acaba de recibir mensajes (llega a los clientes conectados).
+pnpm telemetria:publicar --tipo topicos.actualizados --topico pagos
+
+# También se pueden publicar métricas de productos.
+pnpm telemetria:publicar --tipo productos.actualizados
+```
+
+### Contrato del socket (frontend)
+
+El frontend se conecta a `${environment.telemetriaWsUrl}?token=<jwt>` y solo procesa
+mensajes JSON con campo `tipo`:
+
+| tipo | Contenido | Pantalla |
+|---|---|---|
+| `productos.actualizados` | `{ productos: ProductoTelemetria[] }` | Dashboard (acumulado por `sku`) |
+| `topicos.actualizados` | `{ topicos: TopicoTelemetria[] }` | Dashboard (acumulado por nombre del topic) |
+
+Cualquier otro tipo, JSON inválido o mensaje sin el array correspondiente se ignora sin
+tocar el estado. Mientras no haya URL WebSocket configurada, el dashboard hace polling a
+`GET /api/v1/analytics/metricas` cada 5 s.
+

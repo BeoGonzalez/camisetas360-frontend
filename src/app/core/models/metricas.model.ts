@@ -33,7 +33,21 @@ export interface ProductoTelemetria {
   actualizadoEn: string;
 }
 
+/** Telemetría de un topic de Kafka que llega en tiempo real al dashboard (solo admins). */
+export interface TopicoTelemetria {
+  nombre: string;
+  particiones: number;
+  replicas: number;
+  mensajesUltimoMinuto: number;
+  tamañoBytes: number;
+  actualizadoEn: string;
+}
+
+/** Tipos de mensaje que acepta el socket de telemetría de API Gateway WebSocket. */
+export type TipoMensajeTelemetria = 'productos.actualizados' | 'topicos.actualizados';
+
 export interface MensajeTelemetria {
-  tipo: 'productos.actualizados';
-  productos: ProductoTelemetria[];
+  tipo: TipoMensajeTelemetria;
+  productos?: ProductoTelemetria[];
+  topicos?: TopicoTelemetria[];
 }
