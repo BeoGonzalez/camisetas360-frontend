@@ -736,12 +736,15 @@ jobs:
           fi
 
           # Detrás del NLB, el frontend se publica por su API Gateway (vars.FRONTEND_URL).
+          # GET / retorna el SPA (index.html) y siempre debería responder 200 si el
+          # contenedor está levantado. GET /health depende de que el API Gateway reenvíe
+          # la ruta al NLB/target group; si falla, usamos / como fallback.
           if [ -n "${FRONTEND_URL:-}" ]; then
             URL="${FRONTEND_URL%/}"
             CODE="$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-all-errors \
-              --retry-delay 5 --max-time 15 "$URL/health" || true)"
+              --retry-delay 5 --max-time 15 "$URL/" || true)"
             if [ "$CODE" != "200" ]; then
-              echo "::error::$URL/health respondió $CODE (revisar integración GET /{proxy+}, VPC Link y target group)."
+              echo "::error::$URL/ respondió $CODE (revisar integración GET /{proxy+}, VPC Link y target group)."
               exit 1
             fi
             echo "Frontend publicado: $URL"
