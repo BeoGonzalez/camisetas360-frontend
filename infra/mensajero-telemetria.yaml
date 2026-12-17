@@ -13,8 +13,8 @@ Parameters:
     Description: Clave del zip de la función Lambda en S3.
   StageName:
     Type: String
-    Default: prod
-    AllowedValues: [prod, dev, local]
+    Default: production
+    AllowedValues: [production, dev, local]
     Description: Nombre del stage de API Gateway WebSocket.
   TableName:
     Type: String
